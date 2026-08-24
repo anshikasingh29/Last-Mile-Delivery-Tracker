@@ -1,60 +1,12 @@
 import React, { useState } from 'react';
 import { api } from '../api';
 import TrackingTimeline from './TrackingTimeline';
+import StatusBadge from './StatusBadge';
+import Icon from './Icon';
 
 export default function OrderDetail({ order, user, onClose, onChanged }) {
-  const [date, setDate] = useState('');
-
-  const statusUpdate = async (status) => {
-    try {
-      await api(`/orders/${order.id}/status`, {
-        method: 'POST',
-        body: JSON.stringify({ status, note: 'Updated from dashboard' }),
-      });
-      await onChanged();
-      onClose();
-    } catch (error) {
-      alert(error.message);
-    }
-  };
-
-  const reschedule = async () => {
-    if (!date) return;
-    try {
-      await api(`/orders/${order.id}/reschedule`, {
-        method: 'POST',
-        body: JSON.stringify({ new_date: date }),
-      });
-      await onChanged();
-      onClose();
-    } catch (error) {
-      alert(error.message);
-    }
-  };
-
-  return (
-    <div className="modal">
-      <div className="card modalcard">
-        <button className="close" onClick={onClose}>×</button>
-        <h2>{order.tracking_code}</h2>
-        <p>{order.pickup_address} → {order.drop_address}</p>
-        <TrackingTimeline tracking={order.tracking} />
-
-        {user.role === 'agent' && (
-          <div className="actions">
-            {['PICKED_UP', 'IN_TRANSIT', 'OUT_FOR_DELIVERY', 'DELIVERED', 'FAILED'].map((status) => (
-              <button key={status} onClick={() => statusUpdate(status)}>{status.replaceAll('_', ' ')}</button>
-            ))}
-          </div>
-        )}
-
-        {user.role === 'customer' && order.status === 'FAILED' && (
-          <div className="actions">
-            <input type="date" value={date} onChange={(event) => setDate(event.target.value)} />
-            <button className="primary" onClick={reschedule}>Reschedule</button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+  const [date, setDate] = useState(''); const [busy, setBusy] = useState(false);
+  const statusUpdate = async (status) => { try { setBusy(true); await api(`/orders/${order.id}/status`, { method: 'POST', body: JSON.stringify({ status, note: 'Updated from dashboard' }) }); await onChanged(); onClose(); } catch (e) { alert(e.message); } finally { setBusy(false); } };
+  const reschedule = async () => { if (!date) return; try { setBusy(true); await api(`/orders/${order.id}/reschedule`, { method: 'POST', body: JSON.stringify({ new_date: date }) }); await onChanged(); onClose(); } catch (e) { alert(e.message); } finally { setBusy(false); } };
+  return <div className="modal"><div className="detailPanel"><button className="modalClose" onClick={onClose}><Icon name="close" /></button><div className="detailHeader"><div><span className="kicker">ORDER DETAILS</span><h2>{order.tracking_code}</h2><p>{order.pickup_address} <Icon name="arrow" size={13}/> {order.drop_address}</p></div><StatusBadge status={order.status}/></div><div className="detailStats"><div><span>Billable weight</span><strong>{order.billable_weight_kg} kg</strong></div><div><span>Order charge</span><strong>₹{Number(order.charge).toFixed(2)}</strong></div><div><span>Agent</span><strong>{order.agent_id ? `#${order.agent_id}` : 'Unassigned'}</strong></div></div><div className="detailSection"><div className="detailSectionTitle"><span>Tracking timeline</span><span className="muted">Immutable history</span></div><TrackingTimeline tracking={order.tracking} /></div>{user.role === 'agent' && <div className="actionPanel"><span>Update delivery status</span><div className="actions">{['PICKED_UP','IN_TRANSIT','OUT_FOR_DELIVERY','DELIVERED','FAILED'].map((status) => <button disabled={busy} key={status} className={status === 'FAILED' ? 'dangerButton' : 'secondaryButton'} onClick={() => statusUpdate(status)}>{status.replaceAll('_', ' ')}</button>)}</div></div>}{user.role === 'customer' && order.status === 'FAILED' && <div className="actionPanel"><span>Choose a new delivery date</span><div className="rescheduleRow"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /><button disabled={busy || !date} className="primaryButton" onClick={reschedule}>Reschedule <Icon name="arrow" size={15}/></button></div></div>}</div></div>;
 }

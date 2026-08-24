@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import Header from './components/Header';
+import Icon from './components/Icon';
 import Auth from './pages/Auth';
 import Dashboard from './pages/Dashboard';
 import Orders from './pages/Orders';
@@ -18,17 +19,31 @@ export default function App() {
     setUser(null);
   };
 
+  const navigate = (next) => setView(next);
+  const pageTitle = { dashboard: 'Overview', orders: 'Orders', new: 'Create order', admin: 'Admin console' }[view] || 'Overview';
+
   const renderPage = () => {
     if (view === 'orders') return <Orders user={user} />;
     if (view === 'new' && user.role === 'customer') return <NewOrder onCreated={() => setView('orders')} />;
     if (view === 'admin' && user.role === 'admin') return <Admin />;
-    return <Dashboard user={user} />;
+    return <Dashboard user={user} onNavigate={navigate} />;
   };
 
   return (
-    <div className="app">
-      <Header user={user} view={view} onNavigate={setView} onLogout={logout} />
-      <main>{renderPage()}</main>
+    <div className="appShell">
+      <Header user={user} view={view} onNavigate={navigate} onLogout={logout} />
+      <div className="mainShell">
+        <header className="topbar">
+          <div><div className="eyebrow">Operations / {user.role}</div><h1>{pageTitle}</h1></div>
+          <div className="topbarActions">
+            <div className="systemBadge"><span className="pulse" />Live system</div>
+            {user.role === 'customer' && view !== 'new' && <button className="primaryButton" onClick={() => navigate('new')}><Icon name="plus" size={17} />New order</button>}
+          </div>
+        </header>
+        <main className="content">{renderPage()}</main>
+        <footer className="footer"><span>FleetFlow Logistics</span><span>Secure operations dashboard · v1.0</span></footer>
+      </div>
+      <button className="mobileMenu" onClick={() => document.body.classList.toggle('mobileNavOpen')} aria-label="Toggle menu"><Icon name="grid" /></button>
     </div>
   );
 }

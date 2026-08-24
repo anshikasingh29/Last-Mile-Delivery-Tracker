@@ -1,28 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../api';
+import Icon from '../components/Icon';
+import StatusBadge from '../components/StatusBadge';
 
 export default function Admin() {
-  const [agents, setAgents] = useState([]);
-  const [zones, setZones] = useState([]);
-  const [rates, setRates] = useState([]);
-
-  useEffect(() => {
-    Promise.all([api('/agents'), api('/zones'), api('/rates')])
-      .then(([agentData, zoneData, rateData]) => {
-        setAgents(agentData); setZones(zoneData); setRates(rateData);
-      })
-      .catch((error) => alert(error.message));
-  }, []);
-
-  return (
-    <section>
-      <h2>Admin configuration</h2>
-      <div className="grid">
-        <div className="card"><h3>Agents</h3>{agents.map((agent) => <div className="row" key={agent.id}><span>{agent.name}</span><span className={agent.available ? 'ok' : 'muted'}>{agent.available ? 'Available' : 'Busy'}</span></div>)}</div>
-        <div className="card"><h3>Zones</h3>{zones.map((zone) => <div className="row" key={zone.id}><span>{zone.name}</span><small>{zone.min_lat},{zone.min_lng} → {zone.max_lat},{zone.max_lng}</small></div>)}</div>
-        <div className="card"><h3>Rate cards</h3>{rates.slice(0, 12).map((rate) => <div className="row" key={rate.id}><span>{rate.order_type} · {rate.zone_from_id}→{rate.zone_to_id}</span><small>₹{rate.price_per_kg}/kg + ₹{rate.base_charge}</small></div>)}</div>
-      </div>
-      <p className="muted">Use the documented POST endpoints to add production zones/rates; demo seed data is created automatically.</p>
-    </section>
-  );
+  const [agents, setAgents] = useState([]); const [zones, setZones] = useState([]); const [rates, setRates] = useState([]); const [tab, setTab] = useState('agents');
+  useEffect(() => { Promise.all([api('/agents'), api('/zones'), api('/rates')]).then(([a,z,r]) => { setAgents(a); setZones(z); setRates(r); }).catch((e) => alert(e.message)); }, []);
+  return <section className="adminPage"><div className="pageIntro"><div><span className="kicker">CONTROL CENTER</span><h2>Admin console</h2><p>Configure the operational network and review its current capacity.</p></div><div className="adminHealth"><span className="pulse"/>Configuration synced</div></div><div className="adminTabs">{[['agents','Delivery agents',agents.length,'users'],['zones','Zones',zones.length,'location'],['rates','Rate cards',rates.length,'settings']].map(([key,label,count,icon]) => <button key={key} className={tab === key ? 'active' : ''} onClick={() => setTab(key)}><Icon name={icon} size={17}/><span>{label}</span><b>{count}</b></button>)}</div>{tab === 'agents' && <div className="adminGrid">{agents.map((agent) => <div className="adminItem" key={agent.id}><div className="adminItemIcon"><Icon name="truck" size={19}/></div><div className="adminItemMain"><strong>{agent.name}</strong><span>Agent #{agent.id} · {agent.phone || 'No phone'}</span></div><span className={`availability ${agent.available ? 'available' : ''}`}><span/>{agent.available ? 'Available' : 'Busy'}</span></div>)}{!agents.length && <div className="emptyState"><strong>No agents configured</strong></div>}</div>}{tab === 'zones' && <div className="adminGrid">{zones.map((zone) => <div className="adminItem" key={zone.id}><div className="adminItemIcon"><Icon name="location" size={19}/></div><div className="adminItemMain"><strong>{zone.name}</strong><span>Zone #{zone.id}</span></div><small>{zone.min_lat},{zone.min_lng} → {zone.max_lat},{zone.max_lng}</small></div>)}</div>}{tab === 'rates' && <div className="adminGrid">{rates.map((rate) => <div className="adminItem" key={rate.id}><div className="adminItemIcon"><Icon name="settings" size={19}/></div><div className="adminItemMain"><strong>{rate.order_type} · Zone {rate.zone_from_id} → {rate.zone_to_id}</strong><span>Rate card #{rate.id}</span></div><strong>₹{rate.price_per_kg}/kg <small>+ ₹{rate.base_charge}</small></strong></div>)}</div>}<div className="adminNote"><Icon name="alert" size={17}/><div><strong>Configuration is API-driven</strong><span>Zones and rate cards are managed through the documented admin endpoints. No pricing rules are hardcoded in the frontend.</span></div></div></section>;
 }
