@@ -1,0 +1,15 @@
+.env
+*.pyc
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+.next/
+out/
+.vscode/
+.idea/
+backend/delivery.db
+*.log
+.DS_Store
+.env
